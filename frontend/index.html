@@ -44,8 +44,8 @@
     <section class="view" id="gender">
       <h2>Convert your voice to…</h2>
       <div class="choices two">
-        <button class="choice" data-gender="female"><span class="emoji">👩</span>Female</button>
-        <button class="choice" data-gender="male"><span class="emoji">👨</span>Male</button>
+        <button class="choice" data-gender="female">Female</button>
+        <button class="choice" data-gender="male">Male</button>
       </div>
       <button class="btn ghost" data-go="home">Back</button>
     </section>
@@ -75,7 +75,15 @@
 
       <div id="result" class="result" hidden>
         <h3>Converted audio</h3>
-        <audio id="resultPlayer" controls></audio>
+        <div class="result-item">
+          <p class="result-label">1. Voice conversion (RVC)</p>
+          <audio id="rvcPlayer" controls></audio>
+        </div>
+        <div class="result-item">
+          <p class="result-label">2. Style transfer (Seed-VC)</p>
+          <audio id="stylePlayer" controls hidden></audio>
+          <p id="styleNote" class="status"></p>
+        </div>
       </div>
     </section>
 

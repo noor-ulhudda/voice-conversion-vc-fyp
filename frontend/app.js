@@ -8,16 +8,18 @@ const state = { gender: null, age: null, blob: null };
 
 const AGES = {
   female: [
-    { id: "adult", label: "Woman", note: "Mid-aged voice", emoji: "👩" },
-    { id: "old", label: "Older woman", note: "Elderly voice", emoji: "👵" },
+    { id: "adult", label: "Woman", note: "Mid-aged voice" },
+    { id: "old", label: "Older woman", note: "Elderly voice" },
   ],
   male: [
-    { id: "adult", label: "Man", note: "Mid-aged voice", emoji: "👨" },
-    { id: "old", label: "Older man", note: "Elderly voice", emoji: "👴" },
+    { id: "adult", label: "Man", note: "Mid-aged voice" },
+    { id: "old", label: "Older man", note: "Elderly voice" },
   ],
 };
 
 const $ = (s) => document.querySelector(s);
+const speakerName = (g, a) => ((window.VC_CONFIG && window.VC_CONFIG.SPEAKER_NAMES) || {})[`${g}-${a}`] || "";
+const isAvailable = (g, a) => !(window.VC_CONFIG && window.VC_CONFIG.AVAILABLE) || window.VC_CONFIG.AVAILABLE.includes(`${g}-${a}`);
 
 // ====== NAVIGATION ======
 function show(id) {
@@ -55,12 +57,14 @@ document.querySelectorAll("[data-gender]").forEach((btn) => {
     $("#ageTitle").textContent =
       state.gender === "female" ? "Which female voice?" : "Which male voice?";
     $("#ageChoices").innerHTML = AGES[state.gender]
-      .map(
-        (a) =>
-          `<button class="choice" data-age="${a.id}">
-             <span class="emoji">${a.emoji}</span>${a.label}<small>${a.note}</small>
-           </button>`
-      )
+      .map((a) => {
+        const off = !isAvailable(state.gender, a.id);
+        const name = speakerName(state.gender, a.id);
+        return `<button class="choice" data-age="${a.id}" ${off ? "disabled" : ""}>
+             ${a.label}<small>${off ? "Coming soon" : a.note}</small>
+             ${name ? `<span class="spk-name">${name}</span>` : ""}
+           </button>`;
+      })
       .join("");
     show("age");
   });
@@ -71,7 +75,8 @@ $("#ageChoices").addEventListener("click", (e) => {
   if (!btn) return;
   state.age = btn.dataset.age;
   const a = AGES[state.gender].find((x) => x.id === state.age);
-  $("#targetLabel").textContent = `Target voice: ${a.label} (${a.note.toLowerCase()})`;
+  const nm = speakerName(state.gender, state.age);
+  $("#targetLabel").textContent = `Target voice: ${a.label} (${a.note.toLowerCase()})${nm ? " - " + nm : ""}`;
   resetRecording();
   show("record");
 });
@@ -91,6 +96,9 @@ function resetRecording() {
   $("#player").hidden = true;
   $("#player").removeAttribute("src");
   $("#result").hidden = true;
+  $("#rvcPlayer").removeAttribute("src");
+  $("#stylePlayer").removeAttribute("src"); $("#stylePlayer").hidden = true;
+  $("#styleNote").textContent = "";
   $("#convertBtn").disabled = true;
   $("#timer").textContent = "00:00";
   setStatus("Press the button to start recording.");
@@ -159,20 +167,41 @@ $("#convertBtn").addEventListener("click", async () => {
     if (!res.ok) throw new Error((await res.text()) || `Server returned ${res.status}`);
     const { job_id } = await res.json();
 
-    const deadline = Date.now() + 10 * 60 * 1000;
+    $("#result").hidden = true;
+    const getAudio = async (stage) => {
+      const r = await fetch(`${API_URL}/jobs/${job_id}/audio?stage=${stage}`, { headers: NGROK });
+      if (!r.ok) throw new Error(`Could not load the ${stage} audio (${r.status}).`);
+      return URL.createObjectURL(await r.blob());
+    };
+
+    let rvcShown = false;
+    const deadline = Date.now() + 15 * 60 * 1000;
     for (;;) {
       if (Date.now() > deadline) throw new Error("Timed out waiting for the server.");
       await sleep(2000);
       const job = await (await fetch(`${API_URL}/jobs/${job_id}`, { headers: NGROK })).json();
-      if (job.status === "done") break;
       if (job.status === "error") throw new Error(job.error || "Conversion failed.");
+
+      if (job.rvc_ready && !rvcShown) {            // show the RVC result as soon as it exists
+        rvcShown = true;
+        $("#rvcPlayer").src = await getAudio("rvc");
+        $("#result").hidden = false;
+      }
+      if (job.status === "done") {
+        if (job.style_ready) {
+          $("#stylePlayer").src = await getAudio("style");
+          $("#stylePlayer").hidden = false;
+          $("#styleNote").textContent = "";
+        } else {
+          $("#styleNote").textContent = "Style transfer is not available for this voice yet.";
+        }
+        break;
+      }
+      if (rvcShown && job.has_style) $("#styleNote").textContent = "Style transfer is running...";
       setStatus(job.status === "queued" ? "Waiting in queue…"
         : job.stage === "style" ? "Refining the voice (style transfer)…" : "Converting the voice…");
     }
 
-    const out = await (await fetch(`${API_URL}/jobs/${job_id}/audio`, { headers: NGROK })).blob();
-    $("#resultPlayer").src = URL.createObjectURL(out);
-    $("#result").hidden = false;
     setStatus("Done.");
   } catch (err) {
     const offline = err instanceof TypeError;
