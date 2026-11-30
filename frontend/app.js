@@ -4,22 +4,12 @@ const API_URL = (window.VC_CONFIG && window.VC_CONFIG.API_URL) || "http://localh
 const NGROK = { "ngrok-skip-browser-warning": "1" }; // skips ngrok's interstitial page
 
 // ====== STATE ======
-const state = { gender: null, age: null, blob: null };
+const state = { gender: null, voice: null, blob: null };
 
-const AGES = {
-  female: [
-    { id: "adult", label: "Woman", note: "Mid-aged voice" },
-    { id: "old", label: "Older woman", note: "Elderly voice" },
-  ],
-  male: [
-    { id: "adult", label: "Man", note: "Mid-aged voice" },
-    { id: "old", label: "Older man", note: "Elderly voice" },
-  ],
-};
+// Voices come from config.js (VC_CONFIG.VOICES)
+const VOICES = (window.VC_CONFIG && window.VC_CONFIG.VOICES) || [];
 
 const $ = (s) => document.querySelector(s);
-const speakerName = (g, a) => ((window.VC_CONFIG && window.VC_CONFIG.SPEAKER_NAMES) || {})[`${g}-${a}`] || "";
-const isAvailable = (g, a) => !(window.VC_CONFIG && window.VC_CONFIG.AVAILABLE) || window.VC_CONFIG.AVAILABLE.includes(`${g}-${a}`);
 
 // ====== NAVIGATION ======
 function show(id) {
@@ -50,33 +40,32 @@ menuBtn.addEventListener("click", () => {
   menuBtn.setAttribute("aria-expanded", String(open));
 });
 
-// ====== GENDER -> AGE ======
+// ====== GENDER -> VOICE ======
 document.querySelectorAll("[data-gender]").forEach((btn) => {
   btn.addEventListener("click", () => {
     state.gender = btn.dataset.gender;
     $("#ageTitle").textContent =
       state.gender === "female" ? "Which female voice?" : "Which male voice?";
-    $("#ageChoices").innerHTML = AGES[state.gender]
-      .map((a) => {
-        const off = !isAvailable(state.gender, a.id);
-        const name = speakerName(state.gender, a.id);
-        return `<button class="choice" data-age="${a.id}" ${off ? "disabled" : ""}>
-             ${a.label}<small>${off ? "Coming soon" : a.note}</small>
-             ${name ? `<span class="spk-name">${name}</span>` : ""}
-           </button>`;
-      })
+    $("#ageChoices").innerHTML = VOICES.filter((v) => v.gender === state.gender)
+      .map(
+        (v) =>
+          `<button class="choice" data-voice="${v.id}">
+             ${v.label}${v.note ? `<small>${v.note}</small>` : ""}
+             ${v.name ? `<span class="spk-name">${v.name}</span>` : ""}
+           </button>`
+      )
       .join("");
     show("age");
   });
 });
 
 $("#ageChoices").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-age]");
+  const btn = e.target.closest("[data-voice]");
   if (!btn) return;
-  state.age = btn.dataset.age;
-  const a = AGES[state.gender].find((x) => x.id === state.age);
-  const nm = speakerName(state.gender, state.age);
-  $("#targetLabel").textContent = `Target voice: ${a.label} (${a.note.toLowerCase()})${nm ? " - " + nm : ""}`;
+  state.voice = VOICES.find((v) => v.id === btn.dataset.voice);
+  const v = state.voice;
+  $("#targetLabel").textContent =
+    "Target voice: " + [v.label, v.note && `(${v.note.toLowerCase()})`, v.name && `- ${v.name}`].filter(Boolean).join(" ");
   resetRecording();
   show("record");
 });
@@ -158,8 +147,7 @@ $("#convertBtn").addEventListener("click", async () => {
 
   const form = new FormData();
   form.append("audio", state.blob, "recording.webm");
-  form.append("gender", state.gender);
-  form.append("age", state.age);
+  form.append("speaker", state.voice.speaker);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
