@@ -6,7 +6,7 @@ REPO = "Speech-itu/Urdu_Speakers_Models_BSAI"
 OUT = os.getenv("MODELS_DIR", "/kaggle/working/models/rvc")
 TOKEN = os.environ["HF_TOKEN"]
 
-SPEAKERS = [int(x) for x in os.getenv("SPEAKERS", "1,2,3,4").split(",")]
+SPEAKERS = [int(x) for x in os.getenv("SPEAKERS", "1,2,3,4,7,8").split(",")]
 for n in SPEAKERS:
     z = hf_hub_download(REPO, f"rvc_speaker_{n}.zip", token=TOKEN)
     d = f"{OUT}/speaker_{n}"; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)

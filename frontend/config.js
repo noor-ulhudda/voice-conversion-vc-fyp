@@ -1,4 +1,3 @@
-
 // Backend URL (no trailing slash) and the voices shown on the site.
 window.VC_CONFIG = {
   API_URL: "https://flattered-drench-cocoa.ngrok-free.dev",
@@ -10,8 +9,10 @@ window.VC_CONFIG = {
     { id: "m3", speaker: 3, gender: "male",   label: "Man",         note: "Mid-aged voice", name: "Tuaha Ibn Jalil" },
     { id: "m5", speaker: 5, gender: "male",   label: "Man",         note: "",               name: "Dr. Mudassir Shabir" },
     { id: "m6", speaker: 6, gender: "male",   label: "Man",         note: "",               name: "Sarfaraz Raza" },
+    { id: "m7", speaker: 7, gender: "male",   label: "Man",         note: "",               name: "Sir Ali Humayun" },
     { id: "f2", speaker: 2, gender: "female", label: "Older woman", note: "Elderly voice",  name: "Farhat Hashmi" },
     { id: "f4", speaker: 4, gender: "female", label: "Woman",       note: "Mid-aged voice", name: "Eman" },
+    { id: "f8", speaker: 8, gender: "female", label: "Woman",       note: "",               name: "Mam Misbah" },
   ],
 };
 
@@ -26,7 +27,9 @@ window.VC_CONFIG = {
     { id: "m3", speaker: 3, gender: "male",   label: "Man",         note: "Mid-aged voice", name: "Tuaha Ibn Jalil" },
     { id: "m5", speaker: 5, gender: "male",   label: "Man",         note: "",               name: "Dr. Mudassir Shabir" },
     { id: "m6", speaker: 6, gender: "male",   label: "Man",         note: "",               name: "Sarfaraz Raza" },
+    { id: "m7", speaker: 7, gender: "male",   label: "Man",         note: "",               name: "Sir Ali Humayun" },
     { id: "f2", speaker: 2, gender: "female", label: "Older woman", note: "Elderly voice",  name: "Farhat Hashmi" },
     { id: "f4", speaker: 4, gender: "female", label: "Woman",       note: "Mid-aged voice", name: "Eman" },
+    { id: "f8", speaker: 8, gender: "female", label: "Woman",       note: "",               name: "Mam Misbah" },
   ],
 };

@@ -10,7 +10,7 @@ APPLIO = os.getenv("APPLIO_DIR", "/kaggle/working/Applio")
 PYTHON = os.getenv("APPLIO_PYTHON", "python")
 SEEDVC = os.getenv("SEEDVC_DIR", "/kaggle/working/seed-vc")
 SEEDVC_PYTHON = os.getenv("SEEDVC_PYTHON", PYTHON)
-ENABLED = {int(x) for x in os.getenv("ENABLED_SPEAKERS", "1,2,3,4").split(",")}
+ENABLED = {int(x) for x in os.getenv("ENABLED_SPEAKERS", "1,2,3,4,7,8").split(",")}
 MODELS = Path(os.getenv("MODELS_DIR", "/kaggle/working/models/rvc"))
 WORK = Path(os.getenv("WORK_DIR", "/tmp/vc_jobs")); WORK.mkdir(parents=True, exist_ok=True)
 ORIGINS = os.getenv(
@@ -18,10 +18,11 @@ ORIGINS = os.getenv(
     "https://voice-conversion-vc-fyp-frontend.vercel.app,http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000",
 ).split(",")
 
-# (gender, age) -> speaker number.  1=old man, 2=old woman, 3=mid-age man, 4=mid-age woman
-SPEAKERS = {("male", "old"): 1, ("female", "old"): 2, ("male", "adult"): 3, ("female", "adult"): 4}
+# (gender, age) -> speaker number.  1=old man, 2=old woman, 3=mid-age man, 4=mid-age woman, 7=Sir Ali Humayun, 8=Mam Misbah
+SPEAKERS = {("male", "old"): 1, ("female", "old"): 2, ("male", "adult"): 3, ("female", "adult"): 4,
+            ("male", "ali"): 7, ("female", "misbah"): 8}
 # default pitch shift (semitones) per speaker; tune these by ear
-PITCH = {1: 0, 2: 0, 3: 0, 4: 0}
+PITCH = {1: 0, 2: 0, 3: 0, 4: 0, 7: 0, 8: 0}
 
 MAX_UPLOAD = 20 * 1024 * 1024
 JOBS: dict = {}
@@ -59,7 +60,9 @@ def run_job(job_id: str, speaker: int, pitch: int):
                "--pth-path", str(pth), "--index-rate", "0.5" if idx else "0", "--pitch", str(pitch),
                "--f0-method", "rmvpe", "--embedder-model", "contentvec", "--protect", "0.33",
                "--export-format", "WAV"]
-        if idx: cmd += ["--index-path", idx]
+        if not idx:                                  # Applio requires an index path even without one
+            idx = str(WORK / "none.index"); Path(idx).touch()
+        cmd += ["--index-path", idx]
         job["stage"] = "voice"                       # stage 1: RVC
         r = subprocess.run(cmd, cwd=APPLIO, capture_output=True, text=True, timeout=600)
         if not out.exists(): raise RuntimeError("Conversion failed: " + (r.stdout + r.stderr)[-500:])
@@ -92,8 +95,8 @@ def cleanup():
 @app.get("/health")
 def health():
     return {"ok": True, "enabled": sorted(ENABLED),
-            "rvc": {n: model_files(n)[0].exists() for n in (1, 2, 3, 4)},
-            "seedvc": {n: seedvc_files(n) is not None for n in (1, 2, 3, 4)}}
+            "rvc": {n: model_files(n)[0].exists() for n in (1, 2, 3, 4, 7, 8)},
+            "seedvc": {n: seedvc_files(n) is not None for n in (1, 2, 3, 4, 7, 8)}}
 
 
 @app.post("/convert")

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -53,7 +54,7 @@
     <!-- Age -->
     <section class="view" id="age">
       <h2 id="ageTitle">Choose an age group</h2>
-      <div class="choices two" id="ageChoices"></div>
+      <div class="choices three" id="ageChoices"></div>
       <button class="btn ghost" data-go="gender">Back</button>
     </section>
 
@@ -75,15 +76,7 @@
 
       <div id="result" class="result" hidden>
         <h3>Converted audio</h3>
-        <div class="result-item">
-          <p class="result-label">1. Voice conversion (RVC)</p>
-          <audio id="rvcPlayer" controls></audio>
-        </div>
-        <div class="result-item">
-          <p class="result-label">2. Style transfer (Seed-VC)</p>
-          <audio id="stylePlayer" controls hidden></audio>
-          <p id="styleNote" class="status"></p>
-        </div>
+        <audio id="resultPlayer" controls></audio>
       </div>
     </section>
 

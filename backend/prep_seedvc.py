@@ -7,7 +7,7 @@ from huggingface_hub import hf_hub_download, list_repo_files
 REPO = os.getenv("SEEDVC_REPO", "Speech-itu/Urdu_Speakers_Models_BSAI")
 OUT = os.getenv("MODELS_DIR", "/kaggle/working/models/rvc")
 TOKEN = os.environ["HF_TOKEN"]
-SPEAKERS = [int(x) for x in os.getenv("SPEAKERS", "1,2,3,4").split(",")]
+SPEAKERS = [int(x) for x in os.getenv("SPEAKERS", "1,2,3,4,7,8").split(",")]
 EXT = (".zip", ".pth", ".yml", ".yaml", ".wav")
 
 def clean(ps): return [p for p in ps if "__MACOSX" not in p and not os.path.basename(p).startswith("._")]
