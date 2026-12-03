@@ -1,12 +1,21 @@
 // ====== CONFIG ======
-// The backend URL lives in config.js
 const API_URL = (window.VC_CONFIG && window.VC_CONFIG.API_URL) || "http://localhost:8000";
-const NGROK = { "ngrok-skip-browser-warning": "1" }; // skips ngrok's interstitial page
+const NGROK = { "ngrok-skip-browser-warning": "1" };
 
 // ====== STATE ======
-const state = { gender: null, voice: null, blob: null };
+const state = { gender: null, age: null, blob: null };
 
-const VOICES = (window.VC_CONFIG && window.VC_CONFIG.VOICES) || [];
+// Full speaker list. gender/age map to backend SPEAKERS dict in main.py.
+const SPEAKERS = [
+  { gender: "female", age: "adult",  label: "Woman",        note: "Mid-aged voice"  },
+  { gender: "female", age: "old",    label: "Older woman",  note: "Elderly voice"   },
+  { gender: "male",   age: "adult",  label: "Man",          note: "Mid-aged voice"  },
+  { gender: "male",   age: "old",    label: "Older man",    note: "Elderly voice"   },
+  { gender: "male",   age: "ali",    label: "Ali Humayun",  note: "Sir Ali Humayun" },
+  { gender: "female", age: "misbah", label: "Misbah",       note: "Mam Misbah"      },
+  { gender: "male",   age: "adult",  label: "Mudassir",     note: "Speaker 5"       },
+  { gender: "male",   age: "adult",  label: "Sarfaraz",     note: "Speaker 6"       },
+];
 
 const $ = (s) => document.querySelector(s);
 
@@ -39,25 +48,37 @@ menuBtn.addEventListener("click", () => {
   menuBtn.setAttribute("aria-expanded", String(open));
 });
 
-// ====== GENDER -> AGE ======
+// ====== SPEAKER SELECTION ======
+function renderSpeakers(filterGender) {
+  const list = filterGender ? SPEAKERS.filter((s) => s.gender === filterGender) : SPEAKERS;
+  $("#ageTitle").textContent = filterGender
+    ? (filterGender === "female" ? "Choose a female voice" : "Choose a male voice")
+    : "Choose a voice";
+  $("#ageChoices").innerHTML = list
+    .map((s) => {
+      const idx = SPEAKERS.indexOf(s);
+      return `<button class="choice" data-speaker="${idx}">
+                <span class="speaker-name">${s.label}</span>
+                <small class="speaker-note">${s.note}</small>
+              </button>`;
+    })
+    .join("");
+}
+
 document.querySelectorAll("[data-gender]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    state.gender = btn.dataset.gender;
-    $("#ageTitle").textContent =
-      state.gender === "female" ? "Which female voice?" : "Which male voice?";
-    $("#ageChoices").innerHTML = VOICES.filter((v) => v.gender === state.gender)
-      .map((v) => `<button class="choice" data-voice="${v.id}">${v.label}${v.name ? `<span class="spk-name">${v.name}</span>` : ""}${v.note ? `<small>${v.note}</small>` : ""}</button>`)
-      .join("");
+    renderSpeakers(btn.dataset.gender);
     show("age");
   });
 });
 
 $("#ageChoices").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-voice]");
+  const btn = e.target.closest("[data-speaker]");
   if (!btn) return;
-  state.voice = VOICES.find((x) => x.id === btn.dataset.voice);
-  const v = state.voice;
-  $("#targetLabel").textContent = `Target voice: ${v.name || v.label}${v.name ? ` (${v.label.toLowerCase()})` : ""}`;
+  const s = SPEAKERS[+btn.dataset.speaker];
+  state.gender = s.gender;
+  state.age = s.age;
+  $("#targetLabel").textContent = `Target voice: ${s.label} (${s.note.toLowerCase()})`;
   resetRecording();
   show("record");
 });
@@ -77,10 +98,8 @@ function resetRecording() {
   $("#player").hidden = true;
   $("#player").removeAttribute("src");
   $("#result").hidden = true;
-  $("#rvcPlayer").removeAttribute("src");
-  $("#stylePlayer").removeAttribute("src");
-  $("#stylePlayer").hidden = true;
-  $("#styleNote").textContent = "";
+  $("#resultRvc").hidden = true;
+  $("#resultStyle").hidden = true;
   $("#convertBtn").disabled = true;
   $("#timer").textContent = "00:00";
   setStatus("Press the button to start recording.");
@@ -137,46 +156,60 @@ $("#convertBtn").addEventListener("click", async () => {
   const btn = $("#convertBtn");
   btn.disabled = true;
   setStatus("Converting…");
+  $("#result").hidden = true;
+  $("#resultRvc").hidden = true;
+  $("#resultStyle").hidden = true;
 
   const form = new FormData();
   form.append("audio", state.blob, "recording.webm");
-  form.append("speaker", state.voice.speaker);
   form.append("gender", state.gender);
+  form.append("age", state.age);
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function fetchStage(job_id, stage, playerId, boxId) {
+    const res = await fetch(`${API_URL}/jobs/${job_id}/audio?stage=${stage}`, { headers: NGROK });
+    if (!res.ok) return false;
+    const out = await res.blob();
+    $(playerId).src = URL.createObjectURL(out);
+    $(boxId).hidden = false;
+    return true;
+  }
+
   try {
     const res = await fetch(`${API_URL}/convert`, { method: "POST", body: form, headers: NGROK });
     if (!res.ok) throw new Error((await res.text()) || `Server returned ${res.status}`);
     const { job_id } = await res.json();
 
-    const loadStage = async (stage, el) => {
-      const blob = await (await fetch(`${API_URL}/jobs/${job_id}/audio?stage=${stage}`, { headers: NGROK })).blob();
-      el.src = URL.createObjectURL(blob);
-    };
-    let rvcShown = false, styleShown = false;
-    const deadline = Date.now() + 10 * 60 * 1000;
+    const deadline = Date.now() + 15 * 60 * 1000;
+    let gotRvc = false, gotStyle = false;
+    let hasStyle = true;
+
     for (;;) {
       if (Date.now() > deadline) throw new Error("Timed out waiting for the server.");
       await sleep(2000);
       const job = await (await fetch(`${API_URL}/jobs/${job_id}`, { headers: NGROK })).json();
+      hasStyle = job.has_style !== false;
+
+      if (job.rvc_ready && !gotRvc) {
+        gotRvc = await fetchStage(job_id, "rvc", "#resultRvcPlayer", "#resultRvc");
+        if (gotRvc) setStatus("RVC voice ready. Refining with style transfer…");
+      }
+
+      if (job.status === "done") {
+        if (!gotRvc) gotRvc = await fetchStage(job_id, "rvc", "#resultRvcPlayer", "#resultRvc");
+        if (hasStyle) gotStyle = await fetchStage(job_id, "style", "#resultStylePlayer", "#resultStyle");
+        break;
+      }
       if (job.status === "error") throw new Error(job.error || "Conversion failed.");
-      if (job.rvc_ready && !rvcShown) {
-        rvcShown = true;
-        await loadStage("rvc", $("#rvcPlayer"));
-        $("#result").hidden = false;
-        $("#styleNote").textContent = job.has_style ? "Style transfer in progress…" : "No style transfer for this voice.";
-      }
-      if (job.style_ready && !styleShown) {
-        styleShown = true;
-        await loadStage("style", $("#stylePlayer"));
-        $("#stylePlayer").hidden = false;
-        $("#styleNote").textContent = "";
-      }
-      if (job.status === "done") break;
+
       setStatus(job.status === "queued" ? "Waiting in queue…"
-        : job.stage === "style" ? "Refining the voice (style transfer)…" : "Converting the voice…");
+        : job.stage === "style" ? "Refining the voice (style transfer)…" : "Converting the voice (RVC)…");
     }
-    setStatus("Done.");
+
+    $("#result").hidden = false;
+    setStatus(gotStyle ? "Done. Both RVC and Seed-VC outputs are ready."
+                       : "Done. RVC output ready (Seed-VC not installed for this speaker).");
   } catch (err) {
     const offline = err instanceof TypeError;
     setStatus(offline ? "The voice server is offline. Start the Kaggle notebook, then try again."
@@ -186,7 +219,7 @@ $("#convertBtn").addEventListener("click", async () => {
   btn.disabled = false;
 });
 
-// ====== LOGIN / SIGN UP (UI only, connect to backend later) ======
+// ====== LOGIN / SIGN UP (UI only) ======
 let authMode = "login";
 document.querySelectorAll("[data-auth]").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -220,6 +253,6 @@ $("#authSubmit").addEventListener("click", async () => {
     setTimeout(() => show("home"), 600);
   } catch {
     msg.classList.add("error");
-    msg.textContent = "Login isn't connected to a backend yet.";//kg
+    msg.textContent = "Login isn't connected to a backend yet.";
   }
 });

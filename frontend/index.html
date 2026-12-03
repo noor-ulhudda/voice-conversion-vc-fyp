@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,10 +50,10 @@
       <button class="btn ghost" data-go="home">Back</button>
     </section>
 
-    <!-- Age -->
+    <!-- Age / speaker -->
     <section class="view" id="age">
-      <h2 id="ageTitle">Choose an age group</h2>
-      <div class="choices three" id="ageChoices"></div>
+      <h2 id="ageTitle">Choose a voice</h2>
+      <div class="choices two" id="ageChoices"></div>
       <button class="btn ghost" data-go="gender">Back</button>
     </section>
 
@@ -76,7 +75,14 @@
 
       <div id="result" class="result" hidden>
         <h3>Converted audio</h3>
-        <audio id="resultPlayer" controls></audio>
+        <div id="resultRvc" class="result-item" hidden>
+          <span class="result-label">RVC (voice conversion)</span>
+          <audio id="resultRvcPlayer" controls></audio>
+        </div>
+        <div id="resultStyle" class="result-item" hidden>
+          <span class="result-label">Seed-VC (style refined)</span>
+          <audio id="resultStylePlayer" controls></audio>
+        </div>
       </div>
     </section>
 
@@ -84,8 +90,8 @@
     <section class="view" id="features">
       <h2>Features</h2>
       <ul class="feature-list">
-        <li>Convert your voice to a male or female target voice.</li>
-        <li>Pick a mid-aged or older voice.</li>
+        <li>Convert your voice to any of the available target speakers.</li>
+        <li>Get both an RVC output and a style-refined Seed-VC output.</li>
         <li>Record directly in your browser, no extra software.</li>
       </ul>
       <button class="btn ghost" data-go="home">Back</button>
