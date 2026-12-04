@@ -7,14 +7,14 @@ const state = { gender: null, age: null, blob: null };
 
 // Full speaker list. gender/age map to backend SPEAKERS dict in main.py.
 const SPEAKERS = [
-  { gender: "female", age: "adult",  label: "Woman",        note: "Mid-aged voice"  },
-  { gender: "female", age: "old",    label: "Older woman",  note: "Elderly voice"   },
-  { gender: "male",   age: "adult",  label: "Man",          note: "Mid-aged voice"  },
-  { gender: "male",   age: "old",    label: "Older man",    note: "Elderly voice"   },
-  { gender: "male",   age: "ali",    label: "Ali Humayun",  note: "Sir Ali Humayun" },
-  { gender: "female", age: "misbah", label: "Misbah",       note: "Mam Misbah"      },
-  { gender: "male",   age: "adult",  label: "Mudassir",     note: "Speaker 5"       },
-  { gender: "male",   age: "adult",  label: "Sarfaraz",     note: "Speaker 6"       },
+  { gender: "female", age: "adult",  label: "Eman",          note: "Mid-aged voice"  },
+  { gender: "female", age: "old",    label: "Farhat",        note: "Elderly voice"   },
+  { gender: "male",   age: "adult",  label: "Man",           note: "Mid-aged voice"  },
+  { gender: "male",   age: "old",    label: "Older man",     note: "Elderly voice"   },
+  { gender: "male",   age: "ali",    label: "Ali Humayun",   note: "Sir Ali Humayun" },
+  { gender: "female", age: "misbah", label: "Misbah",        note: "Mam Misbah"      },
+  { gender: "male",   age: "adult",  label: "Mudassir",      note: "Speaker 5"       },
+  { gender: "male",   age: "adult",  label: "Sarfaraz",      note: "Speaker 6"       },
 ];
 
 const $ = (s) => document.querySelector(s);
